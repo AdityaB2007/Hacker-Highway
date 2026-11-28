@@ -1,7 +1,10 @@
+
 const LANES = window.LANES || [];
 const REDEMPTION = window.REDEMPTION || {};
 const MAX_LIVES = 3;
 let S;
+const START_HTML = document.getElementById("screen") ?
+    document.getElementById("screen").innerHTML : "";
 const shuffle = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
 
 function newGame() {
@@ -204,7 +207,12 @@ function showGameOver() {
 
 function showStart() {
     newGame();
-    showQuestion();
+    const screen = document.getElementById("screen");
+    if (screen && START_HTML) {
+        screen.innerHTML = START_HTML;
+    } else {
+        showQuestion();
+    }
 }
 
 window.showQuestion = showQuestion;
