@@ -1,7 +1,10 @@
+
 const LANES = window.LANES || [];
 const REDEMPTION = window.REDEMPTION || {};
 const MAX_LIVES = 3;
 let S;
+const START_HTML = document.getElementById("screen") ?
+    document.getElementById("screen").innerHTML : "";
 const shuffle = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
 
 function newGame() {
@@ -142,6 +145,8 @@ function resolve(ok) {
     const q = S.cur, fb = document.getElementById("fb");
     if (ok) {
         S.correct++;
+        const car = document.querySelector(".road.active .car");
+        if (car) car.style.left = "82%";
         if (window.AudioManager) { try { window.AudioManager.playSFX("correct"); } catch (e) {} }
         if (fb) fb.innerHTML = `<div class="fb good"><b>Correct.</b> ${q.why}</div><div class="center" style="margin-top:12px"><button class="btn" onclick="advance()">Next Lane</button></div>`;
         return;
@@ -155,6 +160,8 @@ function resolve(ok) {
     S.lives--;
     const hw = document.getElementById("hud-wrap");
     if (hw) hw.innerHTML = hud(false);
+    const car = document.querySelector(".road.active .car");
+    if (car) car.classList.add("hit");
     let pool = [0, 1, 2].filter(i => !S.attemptedInLane.includes(i));
     if (!pool.length) { S.attemptedInLane = [S.qi]; pool = [0, 1, 2].filter(i => i !== S.qi); }
     S.qi = pool[Math.floor(Math.random() * pool.length)];
@@ -200,7 +207,12 @@ function showGameOver() {
 
 function showStart() {
     newGame();
-    showQuestion();
+    const screen = document.getElementById("screen");
+    if (screen && START_HTML) {
+        screen.innerHTML = START_HTML;
+    } else {
+        showQuestion();
+    }
 }
 
 window.showQuestion = showQuestion;
