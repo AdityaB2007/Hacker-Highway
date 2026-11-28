@@ -604,6 +604,12 @@ table.tt td {
     animation: clearPop 0.35s ease-out;
 }
 
+.win-badge svg {
+   width: 72px;
+   height: 72px;
+   display: block;
+}
+
 ul.how {
     padding-left: 25px;
     color: var(--muted);
