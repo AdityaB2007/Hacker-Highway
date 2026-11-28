@@ -142,6 +142,8 @@ function resolve(ok) {
     const q = S.cur, fb = document.getElementById("fb");
     if (ok) {
         S.correct++;
+        const car = document.querySelector(".road.active .car");
+        if (car) car.style.left = "82%";
         if (window.AudioManager) { try { window.AudioManager.playSFX("correct"); } catch (e) {} }
         if (fb) fb.innerHTML = `<div class="fb good"><b>Correct.</b> ${q.why}</div><div class="center" style="margin-top:12px"><button class="btn" onclick="advance()">Next Lane</button></div>`;
         return;
@@ -155,6 +157,8 @@ function resolve(ok) {
     S.lives--;
     const hw = document.getElementById("hud-wrap");
     if (hw) hw.innerHTML = hud(false);
+    const car = document.querySelector(".road.active .car");
+    if (car) car.classList.add("hit");
     let pool = [0, 1, 2].filter(i => !S.attemptedInLane.includes(i));
     if (!pool.length) { S.attemptedInLane = [S.qi]; pool = [0, 1, 2].filter(i => i !== S.qi); }
     S.qi = pool[Math.floor(Math.random() * pool.length)];

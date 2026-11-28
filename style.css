@@ -336,7 +336,9 @@ h2 {
     width: 100%;
     height: 100%;
 }
-
+.car.hit {
+    filter: drop-shadow(0 0 12px var(--bad));
+}
 .flag {
     position: absolute;
     top: 0; bottom: 0; right: 0;
