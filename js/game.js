@@ -2,23 +2,40 @@
 const LANES = window.LANES || [];
 const REDEMPTION = window.REDEMPTION || {};
 const MAX_LIVES = 3;
+const QUESTIONS_PER_LANE = 2;
 let S;
 const START_HTML = document.getElementById("screen") ?
     document.getElementById("screen").innerHTML : "";
 const shuffle = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
 
 function newGame() {
-    const firstQ = Math.floor(Math.random() * 3);
+    const count = LANES[0] ? LANES[0].qs.length : 1;
+    const firstQ = Math.floor(Math.random() * count);
     S = {
         lane: 0,
         qi: firstQ,
+        laneCleared: 0,
         lives: MAX_LIVES,
         usedRedemption: false,
         mistakes: 0,
         correct: 0,
         locked: false,
+        solvedInLane: [],
         attemptedInLane: [firstQ]
     };
+}
+
+function pickNextInLane(excludeCurrent) {
+    const count = LANES[S.lane].qs.length;
+    const all = Array.from({ length: count }, (_, i) => i);
+    let pool = all.filter(i => !S.attemptedInLane.includes(i) && !S.solvedInLane.includes(i));
+    if (!pool.length) {
+        S.attemptedInLane = excludeCurrent ? [...S.solvedInLane, S.qi] : [...S.solvedInLane];
+        pool = all.filter(i => !S.solvedInLane.includes(i) && (!excludeCurrent || i !== S.qi));
+    }
+    const next = pool[Math.floor(Math.random() * pool.length)];
+    S.attemptedInLane.push(next);
+    return next;
 }
 
 function gateOutput(g, a, b) {
@@ -110,9 +127,14 @@ function hud(redeem) {
         const cls = i < S.lane ? "done" : i === S.lane ? "active" : "";
         return `<div class="lane-step ${cls}"><span>L${i + 1}</span><small>${tiers[i]}</small></div>`;
     }).join("");
-    const obstacles = [34, 57, 77].map((x, j) => `<div class="traffic" style="left:${x}%" title="${RIVALS[j].name}">${rivalCar(RIVALS[j])}</div>`).join("");
-    const road = `<div class="road active focused lane-${S.lane + 1}"><span class="road-label">Lane ${S.lane + 1} - ${tiers[S.lane]}</span>${obstacles}<div class="car" style="left:10%">${LSU_CAR}</div><span class="flag" aria-label="Finish"></span></div>`;
-    return `<div class="panel"><div class="hud"><div>${lane.name}</div><div>Lane ${S.lane + 1} / ${LANES.length}</div><div class="traffic-status"><span>Lives: ${S.lives}/3</span><div class="traffic-signal"><span class="bulb red ${S.lives === 1 ? 'on' : ''}"></span><span class="bulb yellow ${S.lives === 2 ? 'on' : ''}"></span><span class="bulb green ${S.lives === 3 ? 'on' : ''}"></span></div></div></div><div class="lane-strip">${steps}</div><div class="highway">${road}</div></div>`;
+    const carLeft = S.laneCleared === 0 ? 10 : 46;
+    const obstacles = [34, 57, 77]
+        .map((x, j) => ({ x, j }))
+        .filter(o => o.x > carLeft + 10)
+        .map(o => `<div class="traffic" style="left:${o.x}%" title="${RIVALS[o.j].name}">${rivalCar(RIVALS[o.j])}</div>`)
+        .join("");
+    const road = `<div class="road active focused lane-${S.lane + 1}"><span class="road-label">Lane ${S.lane + 1} - ${tiers[S.lane]}</span>${obstacles}<div class="car" style="left:${carLeft}%">${LSU_CAR}</div><span class="flag" aria-label="Finish"></span></div>`;
+    return `<div class="panel"><div class="hud"><div>${lane.name}</div><div>Lane ${S.lane + 1}/${LANES.length} · Q ${Math.min(S.laneCleared + 1, QUESTIONS_PER_LANE)}/${QUESTIONS_PER_LANE}</div><div class="traffic-status"><span>Lives: ${S.lives}/3</span><div class="traffic-signal"><span class="bulb red ${S.lives === 1 ? 'on' : ''}"></span><span class="bulb yellow ${S.lives === 2 ? 'on' : ''}"></span><span class="bulb green ${S.lives === 3 ? 'on' : ''}"></span></div></div></div><div class="lane-strip">${steps}</div><div class="highway">${road}</div></div>`;
 }
 
 function showQuestion(redeem = false) {
@@ -149,11 +171,18 @@ function resolve(ok) {
     const q = S.cur, fb = document.getElementById("fb");
     if (ok) {
         S.correct++;
-        const car = document.querySelector(".road.active .car");
-        if (car) car.style.left = "82%";
         if (window.AudioManager) { try { window.AudioManager.playSFX("correct"); } catch (e) {} }
-        const nextLabel = S.redeem ? "Return to Lane" : S.lane + 1 >= LANES.length ? "Finish Race" : "Next Lane";
-        if (fb) fb.innerHTML = `<div class="fb good"><b>${S.redeem ? "Redemption passed!" : "Correct!"}</b> ${q.why}</div><div class="center" style="margin-top:12px"><button class="btn" onclick="advance()">${nextLabel}</button></div>`;
+        if (S.redeem) {
+            if (fb) fb.innerHTML = `<div class="fb good"><b>Redemption passed!</b> ${q.why}</div><div class="center" style="margin-top:12px"><button class="btn" onclick="advance()">Return to Lane</button></div>`;
+            return;
+        }
+        S.laneCleared++;
+        S.solvedInLane.push(S.qi);
+        const doneLane = S.laneCleared >= QUESTIONS_PER_LANE;
+        const car = document.querySelector(".road.active .car");
+        if (car) car.style.left = doneLane ? "82%" : "46%";
+        const nextLabel = !doneLane ? "Next Question" : S.lane + 1 >= LANES.length ? "Finish Race" : "Next Lane";
+        if (fb) fb.innerHTML = `<div class="fb good"><b>Correct!</b> ${q.why}</div><div class="center" style="margin-top:12px"><button class="btn" onclick="advance()">${nextLabel}</button></div>`;
         return;
     }
     S.mistakes++;
@@ -167,10 +196,7 @@ function resolve(ok) {
     if (hw) hw.innerHTML = hud(false);
     const car = document.querySelector(".road.active .car");
     if (car) car.classList.add("hit");
-    let pool = [0, 1, 2].filter(i => !S.attemptedInLane.includes(i));
-    if (!pool.length) { S.attemptedInLane = [S.qi]; pool = [0, 1, 2].filter(i => i !== S.qi); }
-    S.qi = pool[Math.floor(Math.random() * pool.length)];
-    S.attemptedInLane.push(S.qi);
+    S.qi = pickNextInLane(true);
     if (S.lives <= 0) {
         if (fb) fb.innerHTML = `<div class="fb bad"><b>Out of lives!</b> ${q.why}</div><div class="center" style="margin-top:12px"><button class="btn" onclick="afterZero()">Continue</button></div>`;
     } else {
@@ -180,10 +206,17 @@ function resolve(ok) {
 
 function advance() {
     if (S.redeem) { S.lives = 1; S.redeem = false; showQuestion(); return; }
+    if (S.laneCleared < QUESTIONS_PER_LANE) {
+        S.qi = pickNextInLane(true);
+        showQuestion();
+        return;
+    }
     const clearedLane = S.lane + 1;
     S.lane++;
     if (S.lane >= LANES.length) { showWin(); return; }
-    const nextQ = Math.floor(Math.random() * 3);
+    S.laneCleared = 0;
+    S.solvedInLane = [];
+    const nextQ = Math.floor(Math.random() * LANES[S.lane].qs.length);
     S.qi = nextQ;
     S.attemptedInLane = [nextQ];
     const screen = document.getElementById("screen");
