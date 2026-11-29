@@ -6,6 +6,7 @@
     <meta name="description" content="Hacker Highway - survive five lanes of digital logic.">
     <title>Hacker Highway</title>
     <link rel="stylesheet" href="style.css">
+    <script src="js/audio.js" defer></script>
     <script src="js/questions.js" defer></script>
     <script src="js/cars.js" defer></script>
     <script src="js/game.js" defer></script>
@@ -15,6 +16,7 @@
     <main id="app">
         <header class="game-header">
             <h1>HACKER HIGHWAY</h1>
+            <button id="mute-btn" class="mute-btn" onclick="toggleSound()">Sound: ON</button>
         </header>
         <div id="screen" aria-live="polite">
             <section class="panel">
