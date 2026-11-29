@@ -135,6 +135,11 @@ function newGame() {
     };
 }
 
+function isInteractiveQ(laneIdx, qIdx) {
+    const q = LANES[laneIdx] && LANES[laneIdx].qs[qIdx];
+    return Boolean(q && (q.t === "circuit" || q.t === "fill"));
+}
+
 function pickNextInLane(excludeCurrent) {
     const count = LANES[S.lane].qs.length;
     const all = Array.from({ length: count }, (_, i) => i);
@@ -143,10 +148,27 @@ function pickNextInLane(excludeCurrent) {
         S.attemptedInLane = excludeCurrent ? [...S.solvedInLane, S.qi] : [...S.solvedInLane];
         pool = all.filter(i => !S.solvedInLane.includes(i) && (!excludeCurrent || i !== S.qi));
     }
+    if (S.laneCleared === QUESTIONS_PER_LANE - 1 && !S.solvedInLane.some(i => isInteractiveQ(S.lane, i))) {
+        const interactivePool = pool.filter(i => isInteractiveQ(S.lane, i));
+        if (interactivePool.length) {
+            pool = interactivePool;
+        } else {
+            const fallbackInteractive = all.filter(i => !S.solvedInLane.includes(i) && isInteractiveQ(S.lane, i) && (!excludeCurrent || i !== S.qi));
+            if (fallbackInteractive.length) pool = fallbackInteractive;
+        }
+    }
     const next = pool[Math.floor(Math.random() * pool.length)];
     S.attemptedInLane.push(next);
     return next;
 }
+
+const GATE_EXPR = {
+    AND: "A · B",
+    OR: "A + B",
+    XNOR: "(A ⊕ B)'",
+    NAND: "(A · B)'",
+    NOR: "(A + B)'"
+};
 
 function gateOutput(g, a, b) {
     if (g === "AND") return a & b;
@@ -166,7 +188,8 @@ function drawCircuit(revealed = false) {
     const outColor = revealed ? (isMatch ? "#2ee59d" : "#ff4d63") : "#9dc6ff";
     const outLabel = revealed ? String(out) : "?";
     const outCls = revealed ? (isMatch ? " good" : " bad") : "";
-    const outMsg = revealed ? `Output: ${out} (Target: ${q.target})` : "Press Confirm to check your circuit.";
+    const expr = GATE_EXPR[q.gate] ? `${GATE_EXPR[q.gate]} = ` : "";
+    const outMsg = revealed ? `Output: ${expr}${out} (Target: ${q.target})` : "Press Confirm to check your circuit.";
     const isAnd = q.gate === "AND" || q.gate === "NAND";
     const gate = isAnd ? '<path d="M112 35 H147 A45 45 0 0 1 147 125 H112 Z"/>' : '<path d="M112 35 Q143 35 188 80 Q143 125 112 125 Q137 80 112 35 Z"/>';
     const bubble = ["NAND", "NOR", "XNOR"].includes(q.gate) ? '<circle cx="198" cy="80" r="6" fill="#0c142b" stroke="#9dc6ff" stroke-width="3"/>' : '';
@@ -410,7 +433,9 @@ function showWin() {
         { label: "Accuracy", value: acc + "%" }
     ];
     if (S.usedRedemption) stats.push({ label: "Redemption", value: "Passed" });
-    screen.innerHTML = `<div class="panel victory center"><div class="win-badge" id="win-graphic" title="Click to roar" onclick="roarTiger(this)">${LSU_TIGER}</div><h2>You Made It!</h2><p class="win-msg">Congratulations, you survived Baton Rouge traffic and made it to LSU!</p>${statCards(stats)}<button class="btn" onclick="showStart()">Play Again</button></div>`;
+    const mastered = ["Logic Gates", "Truth Tables", "XNOR Circuits", "De Morgan & Adders", "Combined Logic"]
+        .map(topic => `<span class="mastered-pill">${topic}</span>`).join("");
+    screen.innerHTML = `<div class="panel victory center"><div class="win-badge" id="win-graphic" title="Click to roar" onclick="roarTiger(this)">${LSU_TIGER}</div><h2>You Made It!</h2><p class="win-msg">Congratulations, you survived Baton Rouge traffic and made it to LSU!</p>${statCards(stats)}<div class="mastered-wrap"><span class="mastered-label">Concepts Mastered</span><div class="mastered-strip">${mastered}</div></div><button class="btn" onclick="showStart()">Play Again</button></div>`;
     if (window.AudioManager) {
         window.AudioManager.stopAllSFX();
         window.AudioManager.playMusic("victory", { loop: false });

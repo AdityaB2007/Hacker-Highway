@@ -927,6 +927,57 @@ table.tt tr:nth-child(even) td {
     box-shadow: var(--shadow), 0 0 22px rgba(255, 77, 99, 0.14);
 }
 
+.objective-box {
+    max-width: 720px;
+    margin: 14px auto 6px;
+    padding: 10px 14px;
+    background: #121623;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--gold);
+    border-radius: 6px;
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.55;
+    text-align: left;
+}
+
+.objective-box strong {
+    color: var(--gold);
+}
+
+.mastered-wrap {
+    margin: 6px auto 18px;
+}
+
+.mastered-label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.mastered-strip {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.mastered-pill {
+    padding: 5px 10px;
+    background: #102a24;
+    border: 1px solid rgba(46, 229, 157, 0.45);
+    border-radius: 4px;
+    color: var(--good);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+}
+
 ul.how {
     max-width: 680px;
     margin: 0 auto 16px;
