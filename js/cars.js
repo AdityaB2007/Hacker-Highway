@@ -14,3 +14,19 @@ function rivalCar(team){
     .replace('>LSU</text>',`>${team.code}</text>`)
     .replace('fill="'+team.trim+'">'+team.code+'</text>', 'fill="'+team.text+'">'+team.code+'</text>');
 }
+
+const LSU_TIGER = `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-label="LSU Tiger" role="img">
+ <circle cx="60" cy="62" r="46" fill="#fdd023" stroke="#461d7c" stroke-width="5"/>
+ <polygon points="24,34 18,12 44,24" fill="#fdd023" stroke="#461d7c" stroke-width="4" stroke-linejoin="round"/>
+ <polygon points="96,34 102,12 76,24" fill="#fdd023" stroke="#461d7c" stroke-width="4" stroke-linejoin="round"/>
+ <polygon points="27,31 24,19 38,26" fill="#461d7c"/>
+ <polygon points="93,31 96,19 82,26" fill="#461d7c"/>
+ <path d="M52 20 L60 36 L68 20 M42 26 L48 39 M78 26 L72 39" fill="none" stroke="#461d7c" stroke-width="4" stroke-linecap="round"/>
+ <path d="M18 58 L32 61 M19 69 L33 69 M102 58 L88 61 M101 69 L87 69" stroke="#461d7c" stroke-width="4" stroke-linecap="round"/>
+ <ellipse cx="44" cy="56" rx="7" ry="5" fill="#ffffff" stroke="#461d7c" stroke-width="2.5"/>
+ <ellipse cx="76" cy="56" rx="7" ry="5" fill="#ffffff" stroke="#461d7c" stroke-width="2.5"/>
+ <circle cx="44" cy="56" r="3" fill="#161616"/>
+ <circle cx="76" cy="56" r="3" fill="#161616"/>
+ <polygon points="53,68 67,68 60,77" fill="#461d7c"/>
+ <path d="M60 77 L60 85 M48 86 Q60 95 72 86" fill="none" stroke="#461d7c" stroke-width="3.5" stroke-linecap="round"/>
+</svg>`;
