@@ -138,6 +138,10 @@ function showQuestion(redeem = false) {
     const screen = document.getElementById("screen");
     if (screen) screen.innerHTML = `<div id="hud-wrap">${hud(redeem)}</div><div class="panel ${redeem ? 'redeem' : ''}">${body}<div id="fb" aria-live="polite"></div></div>`;
     if (q.t === "circuit") drawCircuit();
+    if (window.AudioManager) {
+    if (redeem) window.AudioManager.playSFX("redemption");
+        else window.AudioManager.playMusic("lane" + (S.lane + 1));
+    }
     if (typeof window.scrollTo === "function") window.scrollTo(0, 0);
 }
 
@@ -197,15 +201,25 @@ function showWin() {
     const screen = document.getElementById("screen");
     if (!screen) return;
     screen.innerHTML = `<div class="panel center"><div class="win-badge" id="win-graphic">LSU</div><h2>You made it!</h2><p style="font-size:1.15rem;font-weight:bold;color:var(--good)">Congratulations you survived Baton Rouge traffic and made it to LSU</p><p>Correct: ${S.correct} | Wrong: ${S.mistakes}${S.usedRedemption ? " | Redemption used" : ""}</p><button class="btn" onclick="showStart()">Play Again</button></div>`;
+    if (window.AudioManager) window.AudioManager.playMusic("victory", { loop: false });
 }
 
 function showGameOver() {
     const screen = document.getElementById("screen");
     if (!screen) return;
     screen.innerHTML = `<div class="panel center"><h2>Game Over</h2><p>Ran out of lives on <b>${LANES[Math.min(S.lane, LANES.length - 1)].name}</b>.</p><p>Correct: ${S.correct} | Wrong: ${S.mistakes}</p><button class="btn" onclick="showStart()">Play Again</button></div>`;
+    if (window.AudioManager) window.AudioManager.playMusic("defeat", { loop: false });
 }
 
 function showStart() {
+    function toggleSound() {
+   if (!window.AudioManager) return;
+   const muted = window.AudioManager.toggleMute();
+   const btn = document.getElementById("mute-btn");
+   if (btn) btn.textContent = muted ? "Sound: OFF" : "Sound: ON";
+    }
+    window.toggleSound = toggleSound;
+
     newGame();
     const screen = document.getElementById("screen");
     if (screen && START_HTML) {
