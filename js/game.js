@@ -196,7 +196,7 @@ function showWin() {
     S.lane = LANES.length - 1;
     const screen = document.getElementById("screen");
     if (!screen) return;
-    screen.innerHTML = `<div class="panel center"><div class="win-badge" id="win-graphic">LSU</div><h2>You made it!</h2><p style="font-size:1.15rem;font-weight:bold;color:var(--good)">Congratulations you survived Baton Rouge traffic and made it to LSU</p><p>Correct: ${S.correct} | Wrong: ${S.mistakes}${S.usedRedemption ? " | Redemption used" : ""}</p><button class="btn" onclick="showStart()">Play Again</button></div>`;
+    screen.innerHTML = `<div class="panel center"><div class="win-badge" id="win-graphic">${LSU_TIGER}</div><h2>You made it!</h2><p style="font-size:1.15rem;font-weight:bold;color:var(--good)">Congratulations you survived Baton Rouge traffic and made it to LSU</p><p>Correct: ${S.correct} | Wrong: ${S.mistakes}${S.usedRedemption ? " | Redemption used" : ""}</p><button class="btn" onclick="showStart()">Play Again</button></div>`;
 }
 
 function showGameOver() {
