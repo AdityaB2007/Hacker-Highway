@@ -212,14 +212,6 @@ function showGameOver() {
 }
 
 function showStart() {
-    function toggleSound() {
-   if (!window.AudioManager) return;
-   const muted = window.AudioManager.toggleMute();
-   const btn = document.getElementById("mute-btn");
-   if (btn) btn.textContent = muted ? "Sound: OFF" : "Sound: ON";
-    }
-    window.toggleSound = toggleSound;
-
     newGame();
     const screen = document.getElementById("screen");
     if (screen && START_HTML) {
@@ -229,6 +221,14 @@ function showStart() {
     }
 }
 
+function toggleSound() {
+    if (!window.AudioManager) return;
+    const muted = window.AudioManager.toggleMute();
+    const btn = document.getElementById("mute-btn");
+    if (btn) btn.textContent = muted ? "Sound: OFF" : "Sound: ON";
+}
+
+window.toggleSound = toggleSound;
 window.showQuestion = showQuestion;
 window.startGame = showStart;
 newGame();
