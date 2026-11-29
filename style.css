@@ -535,6 +535,88 @@ h3 {
     cursor: pointer;
 }
 
+.road-barrier {
+    position: absolute;
+    top: 58%;
+    z-index: 3;
+    width: 34px;
+    height: 54px;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.barrier-light {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 11px;
+    height: 11px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: var(--bad);
+    border: 2px solid #090c14;
+    box-shadow: 0 0 10px var(--bad);
+    transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.barrier-arm {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    width: 5px;
+    height: 28px;
+    margin-left: -2.5px;
+    border-radius: 2px;
+    background: repeating-linear-gradient(180deg, #ff4d63 0 6px, #f0f2f7 6px 12px);
+    transform-origin: top center;
+    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
+}
+
+.barrier-tag {
+    position: absolute;
+    bottom: -2px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 1px 5px;
+    background: rgba(8, 11, 22, 0.94);
+    border: 1px solid rgba(255, 77, 99, 0.65);
+    border-radius: 3px;
+    color: #ffd5dc;
+    font: 700 0.58rem/1.2 var(--font-mono);
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+}
+
+.road-barrier.open .barrier-light {
+    background: var(--good);
+    box-shadow: 0 0 12px var(--good);
+}
+
+.road-barrier.open .barrier-arm {
+    transform: rotate(-74deg);
+}
+
+.road-barrier.open .barrier-tag {
+    border-color: rgba(46, 229, 157, 0.75);
+    color: var(--good);
+}
+
+.road-barrier.deny {
+    animation: barrierDeny 0.35s ease;
+}
+
+@keyframes barrierDeny {
+    0%, 100% { transform: translate(-50%, -50%); }
+    25% { transform: translate(calc(-50% - 4px), -50%); }
+    65% { transform: translate(calc(-50% + 4px), -50%); }
+}
+
+.tt-wrap {
+    overflow-x: auto;
+    max-width: 100%;
+}
+
 .traffic:nth-of-type(2) {
     animation-duration: 3.1s;
     animation-delay: -1.1s;
@@ -1049,6 +1131,24 @@ ul.how li::marker {
     box-shadow: 0 0 10px rgba(253, 208, 35, 0.25);
 }
 
+.switch.latch:disabled {
+    cursor: default;
+}
+
+.switch.latch.right {
+    background: #10382e;
+    border-color: var(--good);
+    border-bottom-color: #167a54;
+    color: var(--good);
+}
+
+.switch.latch.wrong {
+    background: #421b29;
+    border-color: var(--bad);
+    border-bottom-color: #8f2235;
+    color: var(--bad);
+}
+
 .output {
     padding: 9px;
     text-align: center;
@@ -1115,6 +1215,9 @@ ul.how li::marker {
     .road.focused .car { top: 60%; width: 68px; height: 42px; }
     .road.focused .car.preview-car { width: 68px; height: 42px; }
     .road.focused .traffic { top: 60%; width: 62px; height: 38px; }
+    .road-barrier { top: 60%; height: 42px; }
+    .barrier-arm { height: 21px; top: 10px; }
+    .barrier-tag { font-size: 0.5rem; }
     .q {
         font-size: 1.05rem;
     }
@@ -1124,8 +1227,8 @@ ul.how li::marker {
     }
     table.tt th,
     table.tt td {
-        min-width: 48px;
-        padding: 8px 12px;
+        min-width: 38px;
+        padding: 7px 8px;
     }
     .tog {
         width: 38px;
