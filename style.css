@@ -363,6 +363,7 @@ h3 {
     transition: left 0.7s ease;
     filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.6));
     animation: carDrive 0.35s ease-in-out infinite alternate;
+    cursor: pointer;
 }
 
 .car::after {
@@ -429,6 +430,7 @@ h3 {
     transform: translateY(-50%);
     filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
     animation: trafficWeave 2.4s ease-in-out infinite alternate;
+    cursor: pointer;
 }
 
 .traffic:nth-of-type(2) {
@@ -686,6 +688,7 @@ table.tt td {
     letter-spacing: 2px;
     box-shadow: 0 0 24px rgba(253, 208, 35, 0.35);
     animation: clearPop 0.35s ease-out;
+    cursor: pointer;
 }
 
 .win-badge svg {

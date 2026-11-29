@@ -39,7 +39,7 @@
                 <div class="highway">
                     <div class="road active focused lane-1">
                         <span class="road-label">Lane 1 - Very Easy</span>
-                        <span class="car preview-car" aria-label="LSU car"></span>
+                        <span class="car preview-car" aria-label="LSU car" title="Honk horn" onclick="honkHorn()"></span>
                         <span class="flag" aria-label="Finish"></span>
                     </div>
                 </div>
@@ -53,7 +53,7 @@
                     <li>If you run out of lives, you get one redemption question to earn a life back.</li>
                 </ul>
                 <div class="center">
-                    <button class="btn" onclick="showQuestion()">
+                    <button id="start-btn" class="btn" onclick="startRace()">
                         Start Game
                     </button>
                 </div>

@@ -1,7 +1,7 @@
 // HACKER HIGHWAY - AUDIO MANAGER
 // Centralized audio playback and settings management.
 // Background music: menu, lane1, lane2, lane3, lane4, lane5, victory, defeat
-// Sound effects: correct, incorrect, collision, buttonClick, lifeLost, transition
+// Sound effects: correct, incorrect, boing, collision, buttonClick, lifeLost, transition, engineStart, honk, redemption, tigerRoar
 
 const AudioManager = (() => {
     // AUDIO FILE CONFIGURATION
@@ -19,10 +19,15 @@ const AudioManager = (() => {
     const SOUND_EFFECTS = {
         correct: "assets/audio/sfx/correct.mp3",
         incorrect: "assets/audio/sfx/incorrect.mp3",
+        boing: "assets/audio/sfx/boing.mp3",
         collision: "assets/audio/sfx/collision.mp3",
         buttonClick: "assets/audio/sfx/buttonClick.mp3",
         lifeLost: "assets/audio/sfx/lifeLost.mp3",
-        redemption: "assets/audio/sfx/Redemption Question.mp3"
+        transition: "assets/audio/sfx/transition.mp3",
+        engineStart: "assets/audio/sfx/engineStart.mp3",
+        honk: "assets/audio/sfx/honk.mp3",
+        redemption: "assets/audio/sfx/Redemption Question.mp3",
+        tigerRoar: "assets/audio/sfx/tigerRoar.mp3"
     };
 
     // DEFAULT SETTINGS
@@ -91,6 +96,7 @@ const AudioManager = (() => {
         settings.masterVolume = volume;
         saveSettings();
         updateMusicVolume();
+        updateSFXVolumes();
     }
 
     function setMusicVolume(volume) {
@@ -104,6 +110,7 @@ const AudioManager = (() => {
         if (!validateVolume(volume)) return;
         settings.sfxVolume = volume;
         saveSettings();
+        updateSFXVolumes();
     }
 
     function setMuted(muted) {
@@ -111,6 +118,7 @@ const AudioManager = (() => {
         settings.muted = muted;
         saveSettings();
         updateMusicVolume();
+        updateSFXVolumes();
     }
 
     function toggleMute() {
@@ -122,6 +130,14 @@ const AudioManager = (() => {
         if (currentMusic) {
             currentMusic.volume = getEffectiveVolume("music");
         }
+    }
+
+    function updateSFXVolumes() {
+        const base = getEffectiveVolume("sfx");
+        activeSounds.forEach((sound) => {
+            const scale = typeof sound._volumeScale === "number" ? sound._volumeScale : 1;
+            sound.volume = Math.min(Math.max(base * scale, 0), 1);
+        });
     }
 
     function getSettings() {
@@ -252,11 +268,16 @@ const AudioManager = (() => {
         const soundPath = SOUND_EFFECTS[soundName];
         if (!soundPath) {
             console.warn(`Unknown sound effect: ${soundName}`);
-            return;
+            return null;
+        }
+        if (settings.muted) {
+            return null;
         }
 
+        const scale = validateVolume(options.volume) ? options.volume : 1;
         const sound = new Audio(soundPath);
-        sound.volume = getEffectiveVolume("sfx") * (validateVolume(options.volume) ? options.volume : 1);
+        sound._volumeScale = scale;
+        sound.volume = Math.min(Math.max(getEffectiveVolume("sfx") * scale, 0), 1);
         sound.loop = options.loop ?? false;
         activeSounds.add(sound);
 
@@ -311,7 +332,9 @@ const AudioManager = (() => {
         toggleMute,
         getSettings,
         getCurrentTrack: () => currentTrack,
-        isMuted: () => settings.muted
+        isMuted: () => settings.muted,
+        getTrackNames: () => Object.keys(MUSIC_TRACKS),
+        getSFXNames: () => Object.keys(SOUND_EFFECTS)
     };
 })();
 
