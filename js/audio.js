@@ -17,7 +17,12 @@ const AudioManager = (() => {
     };
 
     const SOUND_EFFECTS = {
-        
+        correct: "assets/audio/sfx/correct.mp3",
+        incorrect: "assets/audio/sfx/incorrect.mp3",
+        collision: "assets/audio/sfx/collision.mp3",
+        buttonClick: "assets/audio/sfx/buttonClick.mp3",
+        lifeLost: "assets/audio/sfx/lifeLost.mp3",
+        redemption: "assets/audio/sfx/Redemption Question.mp3"
     };
 
     // DEFAULT SETTINGS
