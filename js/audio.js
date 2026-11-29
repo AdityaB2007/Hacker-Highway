@@ -151,8 +151,8 @@ const AudioManager = (() => {
                     resolve();
                     return;
                 }
-                const progress = Math.min((currentTime - startTime) / duration, 1);
-                const volume = startVolume + (endVolume - startVolume) * progress;
+                const progress = Math.min(Math.max((currentTime - startTime) / duration, 0), 1);
+                const volume = Math.min(Math.max(startVolume + (endVolume - startVolume) * progress, 0), 1);
                 audio.volume = volume;
 
                 if (progress < 1) {
