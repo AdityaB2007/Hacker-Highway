@@ -3,8 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Hacker Highway - survive five lanes of digital logic.">
+    <meta name="description" content="Hacker Highway — survive five lanes of digital logic challenges.">
     <title>Hacker Highway</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Press+Start+2P&family=Share+Tech+Mono&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="js/audio.js" defer></script>
     <script src="js/questions.js" defer></script>
@@ -23,7 +26,7 @@
                 <div class="center">
                     <h2>CSC 3501 Digital Logic Game</h2>
                     <p>
-                        Clear five lanes of logic gates, truth tables, and adder questions to get to LSU.
+                        Clear five lanes of logic gates, truth tables, Boolean algebra, and adder challenges to reach LSU.
                     </p>
                 </div>
                 <div class="lane-strip">
@@ -44,9 +47,10 @@
                     <h3>Rules</h3>
                 </div>
                 <ul class="how">
-                    <li>5 lanes, 1 random question per lane to advance.</li>
-                    <li>Topics: logic gates, truth tables, Boolean algebra, and adders.</li>
-                    <li>3 lives total. Wrong answers cost a life and swap in a new question.</li>
+                    <li>Navigate five lanes by answering one random question per lane to advance.</li>
+                    <li>Topics include logic gates, truth tables, Boolean algebra, and binary adders.</li>
+                    <li>You start with three lives. Wrong answers cost one life and load a new question in the same lane.</li>
+                    <li>If you run out of lives, you get one redemption question to earn a life back.</li>
                 </ul>
                 <div class="center">
                     <button class="btn" onclick="showQuestion()">
@@ -56,7 +60,7 @@
             </section>
         </div>
         <footer class="game-footer">
-            <p>Hacker Highway - LSU CSC 3501</p>
+            <p>Hacker Highway | LSU CSC 3501</p>
         </footer>
     </main>
 </body>

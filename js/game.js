@@ -37,7 +37,7 @@ function drawCircuit() {
     const bubble = ["NAND", "NOR", "XNOR"].includes(q.gate) ? '<circle cx="198" cy="80" r="6" fill="#0c142b" stroke="#9dc6ff" stroke-width="3"/>' : '';
     const el = document.getElementById("circuit");
     if (!el) return;
-    el.innerHTML = `<div class="note">Click switches to set A and B. Target output: <b>${q.target}</b>.</div>
+    el.innerHTML = `<div class="note">Click the switches to set inputs A and B. Target output: <b>${q.target}</b>.</div>
     <div class="switches"><button class="switch ${a ? 'on' : ''}" onclick="toggleInput(0)">A = ${a}</button><button class="switch ${b ? 'on' : ''}" onclick="toggleInput(1)">B = ${b}</button></div>
     <svg viewBox="0 0 360 160" role="img" aria-label="${q.gate} logic gate">
     <path d="M48 56 H112 M48 104 H112" fill="none" stroke="#9dc6ff" stroke-width="4"/>
@@ -139,7 +139,7 @@ function showQuestion(redeem = false) {
     if (screen) screen.innerHTML = `<div id="hud-wrap">${hud(redeem)}</div><div class="panel ${redeem ? 'redeem' : ''}">${body}<div id="fb" aria-live="polite"></div></div>`;
     if (q.t === "circuit") drawCircuit();
     if (window.AudioManager) {
-    if (redeem) window.AudioManager.playSFX("redemption");
+        if (redeem) window.AudioManager.playSFX("redemption");
         else window.AudioManager.playMusic("lane" + (S.lane + 1));
     }
     if (typeof window.scrollTo === "function") window.scrollTo(0, 0);
@@ -152,7 +152,8 @@ function resolve(ok) {
         const car = document.querySelector(".road.active .car");
         if (car) car.style.left = "82%";
         if (window.AudioManager) { try { window.AudioManager.playSFX("correct"); } catch (e) {} }
-        if (fb) fb.innerHTML = `<div class="fb good"><b>Correct.</b> ${q.why}</div><div class="center" style="margin-top:12px"><button class="btn" onclick="advance()">Next Lane</button></div>`;
+        const nextLabel = S.redeem ? "Return to Lane" : S.lane + 1 >= LANES.length ? "Finish Race" : "Next Lane";
+        if (fb) fb.innerHTML = `<div class="fb good"><b>${S.redeem ? "Redemption passed!" : "Correct!"}</b> ${q.why}</div><div class="center" style="margin-top:12px"><button class="btn" onclick="advance()">${nextLabel}</button></div>`;
         return;
     }
     S.mistakes++;
@@ -173,7 +174,7 @@ function resolve(ok) {
     if (S.lives <= 0) {
         if (fb) fb.innerHTML = `<div class="fb bad"><b>Out of lives!</b> ${q.why}</div><div class="center" style="margin-top:12px"><button class="btn" onclick="afterZero()">Continue</button></div>`;
     } else {
-        if (fb) fb.innerHTML = `<div class="fb bad"><b>Wrong (-1 life).</b> ${q.why}</div><div class="center" style="margin-top:12px"><button class="btn" onclick="showQuestion()">Next Question</button></div>`;
+        if (fb) fb.innerHTML = `<div class="fb bad"><b>Incorrect (-1 life).</b> ${q.why}</div><div class="center" style="margin-top:12px"><button class="btn" onclick="showQuestion()">Next Question</button></div>`;
     }
 }
 
@@ -186,28 +187,28 @@ function advance() {
     S.qi = nextQ;
     S.attemptedInLane = [nextQ];
     const screen = document.getElementById("screen");
-    if (screen) screen.innerHTML = hud() + `<div class="panel center"><h2>Lane ${clearedLane} Cleared</h2><p>Up next: <b>${LANES[S.lane].name}</b></p><button class="btn" onclick="showQuestion()">Continue</button></div>`;
+    if (screen) screen.innerHTML = hud() + `<div class="panel center"><h2>Lane ${clearedLane} Cleared!</h2><p>Next up: <b>${LANES[S.lane].name}</b></p><button class="btn" onclick="showQuestion()">Continue</button></div>`;
 }
 
 function afterZero() {
     if (S.usedRedemption) { showGameOver(); return; }
     S.usedRedemption = true;
     const screen = document.getElementById("screen");
-    if (screen) screen.innerHTML = hud(true) + `<div class="panel redeem center"><h2>No Lives Left</h2><p>Answer the redemption question correctly to earn 1 life back.</p><button class="btn" onclick="showQuestion(true)">Take Redemption Question</button></div>`;
+    if (screen) screen.innerHTML = hud(true) + `<div class="panel redeem center"><h2>No Lives Remaining</h2><p>Answer the redemption question correctly to earn one life back.</p><button class="btn" onclick="showQuestion(true)">Take Redemption Question</button></div>`;
 }
 
 function showWin() {
     S.lane = LANES.length - 1;
     const screen = document.getElementById("screen");
     if (!screen) return;
-    screen.innerHTML = `<div class="panel center"><div class="win-badge" id="win-graphic">${LSU_TIGER}</div><h2>You made it!</h2><p style="font-size:1.15rem;font-weight:bold;color:var(--good)">Congratulations you survived Baton Rouge traffic and made it to LSU</p><p>Correct: ${S.correct} | Wrong: ${S.mistakes}${S.usedRedemption ? " | Redemption used" : ""}</p><button class="btn" onclick="showStart()">Play Again</button></div>`;
+    screen.innerHTML = `<div class="panel center"><div class="win-badge" id="win-graphic">${LSU_TIGER}</div><h2>You Made It!</h2><p class="win-msg">Congratulations, you survived Baton Rouge traffic and made it to LSU!</p><p class="stats-line">Correct: ${S.correct} | Incorrect: ${S.mistakes}${S.usedRedemption ? " | Redemption Used" : ""}</p><button class="btn" onclick="showStart()">Play Again</button></div>`;
     if (window.AudioManager) window.AudioManager.playMusic("victory", { loop: false });
 }
 
 function showGameOver() {
     const screen = document.getElementById("screen");
     if (!screen) return;
-    screen.innerHTML = `<div class="panel center"><h2>Game Over</h2><p>Ran out of lives on <b>${LANES[Math.min(S.lane, LANES.length - 1)].name}</b>.</p><p>Correct: ${S.correct} | Wrong: ${S.mistakes}</p><button class="btn" onclick="showStart()">Play Again</button></div>`;
+    screen.innerHTML = `<div class="panel center"><h2>Game Over</h2><p>You ran out of lives on <b>${LANES[Math.min(S.lane, LANES.length - 1)].name}</b>.</p><p class="stats-line">Correct: ${S.correct} | Incorrect: ${S.mistakes}</p><button class="btn" onclick="showStart()">Play Again</button></div>`;
     if (window.AudioManager) window.AudioManager.playMusic("defeat", { loop: false });
 }
 
@@ -219,13 +220,17 @@ function showStart() {
     } else {
         showQuestion();
     }
+    if (window.AudioManager) window.AudioManager.playMusic("menu");
 }
 
 function toggleSound() {
     if (!window.AudioManager) return;
     const muted = window.AudioManager.toggleMute();
     const btn = document.getElementById("mute-btn");
-    if (btn) btn.textContent = muted ? "Sound: OFF" : "Sound: ON";
+    if (btn) {
+        btn.textContent = muted ? "Sound: OFF" : "Sound: ON";
+        btn.classList.toggle("muted", muted);
+    }
 }
 
 window.toggleSound = toggleSound;
