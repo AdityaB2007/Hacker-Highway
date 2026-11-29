@@ -4,6 +4,8 @@ const REDEMPTION = window.REDEMPTION || {};
 const MAX_LIVES = 3;
 const QUESTIONS_PER_LANE = 2;
 let S;
+const previewCar = typeof document.querySelector === "function" ? document.querySelector("#screen .preview-car") : null;
+if (previewCar && typeof LSU_CAR === "string") previewCar.innerHTML = LSU_CAR;
 const START_HTML = document.getElementById("screen") ?
     document.getElementById("screen").innerHTML : "";
 const shuffle = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
@@ -61,12 +63,36 @@ function detachMenuUnlock() {
     document.removeEventListener("keydown", unlockMenuAudio, { capture: true });
 }
 
-function honkHorn() {
-    playSfx("honk");
+function triggerPop(el, cls) {
+    if (!el || !el.classList) return;
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
 }
 
-function roarTiger() {
+function honkHorn(el) {
+    playSfx("honk");
+    triggerPop(el, "honk-pop");
+}
+
+function roarTiger(el) {
     playSfx("tigerRoar");
+    triggerPop(el, "roar-pop");
+}
+
+function statCards(items) {
+    return `<div class="stat-grid">${items.map(s => `<div class="stat-card"><span>${s.label}</span><b>${s.value}</b></div>`).join("")}</div>`;
+}
+
+function handleMcqKey(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (onStartScreen || !S || S.locked || !S.cur || S.cur.t !== "mc" || !Array.isArray(S.cur.order)) return;
+    const key = String(e.key || "").toUpperCase();
+    const idx = key >= "1" && key <= "4" ? Number(key) - 1 : ["A", "B", "C", "D"].indexOf(key);
+    if (idx >= 0 && idx < S.cur.order.length) {
+        if (typeof e.preventDefault === "function") e.preventDefault();
+        pick(idx);
+    }
 }
 
 function startRace() {
@@ -131,23 +157,34 @@ function gateOutput(g, a, b) {
     return 0;
 }
 
-function drawCircuit() {
-    const q = S.cur, [a, b] = S.inputs, color = "#9dc6ff";
+function drawCircuit(revealed = false) {
+    const q = S.cur, [a, b] = S.inputs;
+    const wireA = a ? "#fdd023" : "#5d7aa8";
+    const wireB = b ? "#fdd023" : "#5d7aa8";
+    const out = gateOutput(q.gate, a, b);
+    const isMatch = out === q.target;
+    const outColor = revealed ? (isMatch ? "#2ee59d" : "#ff4d63") : "#9dc6ff";
+    const outLabel = revealed ? String(out) : "?";
+    const outCls = revealed ? (isMatch ? " good" : " bad") : "";
+    const outMsg = revealed ? `Output: ${out} (Target: ${q.target})` : "Press Confirm to check your circuit.";
     const isAnd = q.gate === "AND" || q.gate === "NAND";
     const gate = isAnd ? '<path d="M112 35 H147 A45 45 0 0 1 147 125 H112 Z"/>' : '<path d="M112 35 Q143 35 188 80 Q143 125 112 125 Q137 80 112 35 Z"/>';
     const bubble = ["NAND", "NOR", "XNOR"].includes(q.gate) ? '<circle cx="198" cy="80" r="6" fill="#0c142b" stroke="#9dc6ff" stroke-width="3"/>' : '';
+    const lockAttr = S.locked ? "disabled" : "";
     const el = document.getElementById("circuit");
     if (!el) return;
     el.innerHTML = `<div class="note">Click the switches to set inputs A and B. Target output: <b>${q.target}</b>.</div>
-    <div class="switches"><button class="switch ${a ? 'on' : ''}" onclick="toggleInput(0)">A = ${a}</button><button class="switch ${b ? 'on' : ''}" onclick="toggleInput(1)">B = ${b}</button></div>
+    <div class="switches"><button class="switch ${a ? 'on' : ''}" onclick="toggleInput(0)" ${lockAttr}>A = ${a}</button><button class="switch ${b ? 'on' : ''}" onclick="toggleInput(1)" ${lockAttr}>B = ${b}</button></div>
     <svg viewBox="0 0 360 160" role="img" aria-label="${q.gate} logic gate">
-    <path d="M48 56 H112 M48 104 H112" fill="none" stroke="#9dc6ff" stroke-width="4"/>
+    <path d="M48 56 H112" fill="none" stroke="${wireA}" stroke-width="4"/>
+    <path d="M48 104 H112" fill="none" stroke="${wireB}" stroke-width="4"/>
+    <circle cx="48" cy="56" r="4" fill="${wireA}"/><circle cx="48" cy="104" r="4" fill="${wireB}"/>
     <g fill="#28466f" stroke="#9dc6ff" stroke-width="3">${gate}</g>${bubble}
-    <path d="M${bubble ? 204 : 193} 80 H305" stroke="${color}" stroke-width="5"/>
-    <text x="15" y="61" fill="white" font-size="20">${a}</text><text x="15" y="109" fill="white" font-size="20">${b}</text>
-    <text x="149" y="86" fill="white" font-size="15" text-anchor="middle">${q.gate}</text>
-    <circle cx="315" cy="80" r="20" fill="${color}"/><text x="315" y="87" fill="#071321" font-size="22" font-weight="bold" text-anchor="middle">?</text>
-    </svg><div class="output">Press Confirm to check your circuit.</div>`;
+    <path d="M${bubble ? 204 : 193} 80 H305" stroke="${outColor}" stroke-width="5"/>
+    <text x="15" y="61" fill="${a ? '#fdd023' : '#d8e2f5'}" font-family="Share Tech Mono, monospace" font-size="20">${a}</text><text x="15" y="109" fill="${b ? '#fdd023' : '#d8e2f5'}" font-family="Share Tech Mono, monospace" font-size="20">${b}</text>
+    <text x="149" y="86" fill="white" font-family="Share Tech Mono, monospace" font-size="15" text-anchor="middle">${q.gate}</text>
+    <circle cx="315" cy="80" r="20" fill="${outColor}"/><text x="315" y="87" fill="#071321" font-family="Share Tech Mono, monospace" font-size="22" font-weight="bold" text-anchor="middle">${outLabel}</text>
+    </svg><div class="output${outCls}">${outMsg}</div>`;
 }
 
 function toggleInput(i) {
@@ -166,6 +203,7 @@ function submitCircuit() {
     const sub = document.getElementById("sub");
     if (sub) sub.disabled = true;
     const ok = gateOutput(q.gate, ...S.inputs) === q.target;
+    drawCircuit(true);
     resolve(ok);
 }
 
@@ -184,6 +222,7 @@ function submitFill() {
     const q = S.cur, togs = [...document.querySelectorAll(".tog")];
     let ok = true;
     togs.forEach((b, i) => {
+        b.disabled = true;
         const good = Number(b.textContent) === q.ans[i];
         b.classList.add(good ? "right" : "wrong");
         if (!good) ok = false;
@@ -213,14 +252,18 @@ function hud(redeem) {
         const cls = i < S.lane ? "done" : i === S.lane ? "active" : "";
         return `<div class="lane-step ${cls}"><span>L${i + 1}</span><small>${tiers[i]}</small></div>`;
     }).join("");
+    const pips = Array.from({ length: QUESTIONS_PER_LANE }, (_, i) => {
+        const cls = i < S.laneCleared ? "done" : i === S.laneCleared && !redeem ? "cur" : "";
+        return `<span class="q-pip ${cls}"></span>`;
+    }).join("");
     const carLeft = S.laneCleared === 0 ? 10 : 46;
     const obstacles = [34, 57, 77]
         .map((x, j) => ({ x, j }))
         .filter(o => o.x > carLeft + 10)
-        .map(o => `<div class="traffic" style="left:${o.x}%" title="${RIVALS[o.j].name} - Click to honk" onclick="honkHorn()">${rivalCar(RIVALS[o.j])}</div>`)
+        .map(o => `<div class="traffic" style="left:${o.x}%" title="${RIVALS[o.j].name} - Click to honk" onclick="honkHorn(this)">${rivalCar(RIVALS[o.j])}</div>`)
         .join("");
-    const road = `<div class="road active focused lane-${S.lane + 1}"><span class="road-label">Lane ${S.lane + 1} - ${tiers[S.lane]}</span>${obstacles}<div class="car" style="left:${carLeft}%" title="LSU Car - Click to honk" onclick="honkHorn()">${LSU_CAR}</div><span class="flag" aria-label="Finish"></span></div>`;
-    return `<div class="panel"><div class="hud"><div>${lane.name}</div><div>Lane ${S.lane + 1}/${LANES.length} · Q ${Math.min(S.laneCleared + 1, QUESTIONS_PER_LANE)}/${QUESTIONS_PER_LANE}</div><div class="traffic-status"><span>Lives: ${S.lives}/3</span><div class="traffic-signal"><span class="bulb red ${S.lives === 1 ? 'on' : ''}"></span><span class="bulb yellow ${S.lives === 2 ? 'on' : ''}"></span><span class="bulb green ${S.lives === 3 ? 'on' : ''}"></span></div></div></div><div class="lane-strip">${steps}</div><div class="highway">${road}</div></div>`;
+    const road = `<div class="road active focused lane-${S.lane + 1}"><span class="road-label">Lane ${S.lane + 1} - ${tiers[S.lane]}</span>${obstacles}<div class="car" style="left:${carLeft}%" title="LSU Car - Click to honk" onclick="honkHorn(this)">${LSU_CAR}</div><span class="flag" aria-label="Finish"></span></div>`;
+    return `<div class="panel"><div class="hud"><div>${lane.name}</div><div class="q-progress"><span>Lane ${S.lane + 1}/${LANES.length} · Q ${Math.min(S.laneCleared + 1, QUESTIONS_PER_LANE)}/${QUESTIONS_PER_LANE}</span><span class="q-pips" aria-hidden="true">${pips}</span></div><div class="traffic-status ${S.lives === 1 ? 'danger' : ''}"><span>Lives: ${S.lives}/3</span><div class="traffic-signal"><span class="bulb red ${S.lives === 1 ? 'on' : ''}"></span><span class="bulb yellow ${S.lives === 2 ? 'on' : ''}"></span><span class="bulb green ${S.lives === 3 ? 'on' : ''}"></span></div></div></div><div class="lane-strip">${steps}</div><div class="highway">${road}</div></div>`;
 }
 
 function showQuestion(redeem = false) {
@@ -274,7 +317,10 @@ function resolve(ok) {
         S.solvedInLane.push(S.qi);
         const doneLane = S.laneCleared >= QUESTIONS_PER_LANE;
         const car = document.querySelector(".road.active .car");
-        if (car) car.style.left = doneLane ? "82%" : "46%";
+        if (car) {
+            car.style.left = doneLane ? "82%" : "46%";
+            car.classList.add("boost");
+        }
         const nextLabel = !doneLane ? "Next Question" : S.lane + 1 >= LANES.length ? "Finish Race" : "Next Lane";
         if (fb) fb.innerHTML = `<div class="fb good"><b>Correct!</b> ${q.why}</div><div class="center" style="margin-top:12px"><button class="btn" onclick="advance()">${nextLabel}</button></div>`;
         return;
@@ -335,7 +381,7 @@ function advance() {
     S.attemptedInLane = [nextQ];
     playSfx("transition");
     const screen = document.getElementById("screen");
-    if (screen) screen.innerHTML = hud() + `<div class="panel center"><h2>Lane ${clearedLane} Cleared!</h2><p>Next up: <b>${LANES[S.lane].name}</b></p><button class="btn" onclick="nextQuestion()">Continue</button></div>`;
+    if (screen) screen.innerHTML = hud() + `<div class="panel cleared center"><div class="checkpoint-tag">CHECKPOINT</div><h2>Lane ${clearedLane} Cleared!</h2><p>Next up: <b>${LANES[S.lane].name}</b></p><button class="btn" onclick="nextQuestion()">Continue</button></div>`;
 }
 
 function afterZero() {
@@ -356,7 +402,15 @@ function showWin() {
     S.lane = LANES.length - 1;
     const screen = document.getElementById("screen");
     if (!screen) return;
-    screen.innerHTML = `<div class="panel center"><div class="win-badge" id="win-graphic" title="Click to roar" onclick="roarTiger()">${LSU_TIGER}</div><h2>You Made It!</h2><p class="win-msg">Congratulations, you survived Baton Rouge traffic and made it to LSU!</p><p class="stats-line">Correct: ${S.correct} | Incorrect: ${S.mistakes}${S.usedRedemption ? " | Redemption Used" : ""}</p><button class="btn" onclick="showStart()">Play Again</button></div>`;
+    const total = S.correct + S.mistakes;
+    const acc = total ? Math.round((S.correct / total) * 100) : 100;
+    const stats = [
+        { label: "Correct", value: S.correct },
+        { label: "Incorrect", value: S.mistakes },
+        { label: "Accuracy", value: acc + "%" }
+    ];
+    if (S.usedRedemption) stats.push({ label: "Redemption", value: "Passed" });
+    screen.innerHTML = `<div class="panel victory center"><div class="win-badge" id="win-graphic" title="Click to roar" onclick="roarTiger(this)">${LSU_TIGER}</div><h2>You Made It!</h2><p class="win-msg">Congratulations, you survived Baton Rouge traffic and made it to LSU!</p>${statCards(stats)}<button class="btn" onclick="showStart()">Play Again</button></div>`;
     if (window.AudioManager) {
         window.AudioManager.stopAllSFX();
         window.AudioManager.playMusic("victory", { loop: false });
@@ -370,7 +424,13 @@ function showGameOver() {
     clearHonkTimer();
     const screen = document.getElementById("screen");
     if (!screen) return;
-    screen.innerHTML = `<div class="panel center"><h2>Game Over</h2><p>You ran out of lives on <b>${LANES[Math.min(S.lane, LANES.length - 1)].name}</b>.</p><p class="stats-line">Correct: ${S.correct} | Incorrect: ${S.mistakes}</p><button class="btn" onclick="showStart()">Play Again</button></div>`;
+    const reached = `${Math.min(S.lane + 1, LANES.length)}/${LANES.length}`;
+    const stats = [
+        { label: "Correct", value: S.correct },
+        { label: "Incorrect", value: S.mistakes },
+        { label: "Lane Reached", value: reached }
+    ];
+    screen.innerHTML = `<div class="panel gameover center"><div class="gameover-tag">OUT OF LIVES</div><h2>Game Over</h2><p>You ran out of lives on <b>${LANES[Math.min(S.lane, LANES.length - 1)].name}</b>.</p>${statCards(stats)}<button class="btn" onclick="showStart()">Play Again</button></div>`;
     if (window.AudioManager) {
         window.AudioManager.stopAllSFX();
         window.AudioManager.playMusic("defeat", { loop: false });
@@ -416,3 +476,4 @@ window.roarTiger = roarTiger;
 newGame();
 syncMuteButton();
 attachMenuUnlock();
+document.addEventListener("keydown", handleMcqKey);
