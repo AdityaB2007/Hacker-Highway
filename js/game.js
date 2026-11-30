@@ -180,7 +180,7 @@ function newGame() {
         attemptedInLane: [firstQ],
         timeLeft: QUESTION_SECONDS,
         totalSeconds: 0,
-        streak: 0;
+        streak: 0,
         bestStreak: 0
     };
 }
@@ -726,7 +726,7 @@ window.honkHorn = honkHorn;
 window.roarTiger = roarTiger;
 window.toggleAdderBit = toggleAdderBit;
 window.submitAdder = submitAdder;
-window.toggleHint = toggleHint:
+window.toggleHint = toggleHint;
 newGame();
 syncMuteButton();
 attachMenuUnlock();
