@@ -21,6 +21,7 @@ After completing the game, the player should be able to determine outputs for ba
 3. Opening `GATE 1` boosts your LSU car past rival traffic (`BAMA`, `UF`, `A&M`); wrong answers trigger a barrier rejection (`GATE 0`), cost one life, and load a fresh question in the same lane.
 4. Clear all 5 lanes to reach LSU and view your Mastery Summary. Out of lives? You get one **Redemption** challenge per run to earn a life back and keep driving.
 5. Use the **Sound** LED toggle in the header to mute or unmute audio (and click the cars or Victory Tiger emblem for bonus SFX).
+6. Each challenge runs on a 45-second timer, tracks consecutive correct answer streaks (`STREAK xN` and Best Streak), and includes a **Show Hint** toggle for concept reminders.
 
 ## Topics Covered
 
