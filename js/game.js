@@ -179,7 +179,9 @@ function newGame() {
         solvedInLane: [],
         attemptedInLane: [firstQ],
         timeLeft: QUESTION_SECONDS,
-        totalSeconds: 0
+        totalSeconds: 0,
+        streak: 0;
+        bestStreak: 0
     };
 }
 
@@ -436,6 +438,7 @@ function hud(redeem) {
         const cls = i < S.laneCleared ? "done" : i === S.laneCleared && !redeem ? "cur" : "";
         return `<span class="q-pip ${cls}"></span>`;
     }).join("");
+    const streakBadge = S.streak >= 2 ? `<span class="streak-pill">STREAK x${S.streak}</span>` : "";
     const carLeft = S.laneCleared === 0 ? 10 : 46;
     const obstacles = [34, 57, 77]
         .map((x, j) => ({ x, j }))
@@ -444,7 +447,7 @@ function hud(redeem) {
         .join("");
     const barrier = `<div class="road-barrier" style="left:${carLeft + 18}%" aria-label="Logic-controlled highway barrier"><span class="barrier-light"></span><span class="barrier-arm"></span><span class="barrier-tag">GATE 0</span></div>`;
     const road = `<div class="road active focused lane-${S.lane + 1}"><span class="road-label">Lane ${S.lane + 1} - ${tiers[S.lane]}</span>${obstacles}${barrier}<div class="car" style="left:${carLeft}%" title="LSU Car - Click to honk" onclick="honkHorn(this)">${LSU_CAR}</div><span class="flag" aria-label="Finish"></span></div>`;
-    return `<div class="panel"><div class="hud"><div>${lane.name}</div><div class="q-progress"><span>Lane ${S.lane + 1}/${LANES.length} · Q ${Math.min(S.laneCleared + 1, QUESTIONS_PER_LANE)}/${QUESTIONS_PER_LANE}</span><span class="q-pips" aria-hidden="true">${pips}</span><span class="timer-pill" id="q-timer">${S.timeLeft ?? QUESTION_SECONDS}s</span></div><div class="traffic-status ${S.lives === 1 ? 'danger' : ''}"><span>Lives: ${S.lives}/3</span><div class="traffic-signal"><span class="bulb red ${S.lives === 1 ? 'on' : ''}"></span><span class="bulb yellow ${S.lives === 2 ? 'on' : ''}"></span><span class="bulb green ${S.lives === 3 ? 'on' : ''}"></span></div></div></div><div class="lane-strip">${steps}</div><div class="highway">${road}</div></div>`;
+    return `<div class="panel"><div class="hud"><div>${lane.name}</div><div class="q-progress"><span>Lane ${S.lane + 1}/${LANES.length} · Q ${Math.min(S.laneCleared + 1, QUESTIONS_PER_LANE)}/${QUESTIONS_PER_LANE}</span><span class="q-pips" aria-hidden="true">${pips}</span>${streakBadge}<span class="timer-pill" id="q-timer">${S.timeLeft ?? QUESTION_SECONDS}s</span></div><div class="traffic-status ${S.lives === 1 ? 'danger' : ''}"><span>Lives: ${S.lives}/3</span><div class="traffic-signal"><span class="bulb red ${S.lives === 1 ? 'on' : ''}"></span><span class="bulb yellow ${S.lives === 2 ? 'on' : ''}"></span><span class="bulb green ${S.lives === 3 ? 'on' : ''}"></span></div></div></div><div class="lane-strip">${steps}</div><div class="highway">${road}</div></div>`;
 }
 
 function showQuestion(redeem = false) {
@@ -495,6 +498,8 @@ function resolve(ok, timedOut = false) {
     const q = S.cur, fb = document.getElementById("fb");
     if (ok) {
         S.correct++;
+        S.streak++;
+        if (S.streak > S.bestStreak) S.bestStreak = S.streak;
         if (S.redeem) {
             playSfx("redemption");
             if (fb) fb.innerHTML = `<div class="fb good"><b>Redemption passed!</b> ${q.why}</div><div class="center" style="margin-top:12px"><button class="btn" onclick="advance()">Return to Lane</button></div>`;
@@ -520,6 +525,7 @@ function resolve(ok, timedOut = false) {
         return;
     }
     S.mistakes++;
+    S.streak = 0;
     if (S.redeem) {
         playSfx("lifeLost");
          if (fb) fb.innerHTML = `<div class="fb bad"><b>${timedOut ? "Time's up — redemption failed." : "Redemption failed."}</b> ${q.why}</div><div class="center" style="margin-top:12px"><button class="btn" onclick="goGameOver()">Continue</button></div>`;
@@ -607,7 +613,8 @@ function showWin() {
         { label: "Correct", value: S.correct },
         { label: "Incorrect", value: S.mistakes },
         { label: "Accuracy", value: acc + "%" },
-        { label: "Time", value: formatTime(S.totalSeconds || 0) }
+        { label: "Time", value: formatTime(S.totalSeconds || 0) },
+        { label: "Best Streak", value: S.bestStreak }
     ];
     if (S.usedRedemption) stats.push({ label: "Redemption", value: "Passed" });
     const mastered = ["Logic Gates", "Truth Tables", "XNOR Circuits", "De Morgan & Adders", "Combined Logic"]
@@ -632,7 +639,8 @@ function showGameOver() {
         { label: "Correct", value: S.correct },
         { label: "Incorrect", value: S.mistakes },
         { label: "Lane Reached", value: reached },
-        { label: "Time", value: formatTime(S.totalSeconds || 0) }
+        { label: "Time", value: formatTime(S.totalSeconds || 0) },
+        { label: "Best Streak", value: S.bestStreak }
     ];
     screen.innerHTML = `<div class="panel gameover center"><div class="gameover-tag">OUT OF LIVES</div><h2>Game Over</h2><p>You ran out of lives on <b>${LANES[Math.min(S.lane, LANES.length - 1)].name}</b>.</p>${statCards(stats)}<button class="btn" onclick="showStart()">Play Again</button></div>`;
     if (window.AudioManager) {
