@@ -254,7 +254,27 @@ h3 {
     border-color: var(--good);
     box-shadow: 0 0 8px rgba(46, 229, 157, 0.45);
 }
-
+ 
+.timer-pill {
+    padding: 3px 8px;
+    background: #171c2b;
+    border: 1px solid #3c4661;
+    border-radius: 4px;
+    color: var(--text);
+    font: 700 0.82rem/1.1 var(--font-mono);
+}
+ 
+.timer-pill.warn {
+    border-color: var(--warning);
+    color: var(--warning);
+}
+ 
+.timer-pill.urgent {
+    border-color: var(--bad);
+    color: var(--bad);
+    box-shadow: 0 0 10px rgba(255, 77, 99, 0.35);
+}
+ 
 .traffic-status {
     display: flex;
     align-items: center;

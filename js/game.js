@@ -3,6 +3,7 @@ const LANES = window.LANES || [];
 const REDEMPTION = window.REDEMPTION || {};
 const MAX_LIVES = 3;
 const QUESTIONS_PER_LANE = 2;
+const QUESTION_SECONDS = 45;
 let S;
 const previewCar = typeof document.querySelector === "function" ? document.querySelector("#screen .preview-car") : null;
 if (previewCar && typeof LSU_CAR === "string") previewCar.innerHTML = LSU_CAR;
@@ -12,6 +13,51 @@ const shuffle = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){const j=Math
 
 let onStartScreen = true;
 let honkTimer = null;
+let questionTimer = null;
+
+function clearQuestionTimer() {
+    if (questionTimer !== null) {
+        clearInterval(questionTimer);
+        questionTimer = null;
+    }
+}
+
+function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+function updateTimerUI() {
+    const el = document.getElementById("q-timer");
+    if (!el || !S) return;
+    el.textContent = `${S.timeLeft}s`;
+    el.classList.toggle("warn", S.timeLeft <= 15 && S.timeLeft > 7);
+    el.classList.toggle("urgent", S.timeLeft <= 7);
+}
+
+function startQuestionTimer() {
+    clearQuestionTimer();
+    S.timeLeft = QUESTION_SECONDS;
+    updateTimerUI();
+    questionTimer = setInterval(() => {
+        if (!S || S.locked) {
+            clearQuestionTimer();
+            return;
+        }
+        S.timeLeft--;
+        S.totalSeconds++;
+        updateTimerUI();
+        if (S.timeLeft <= 0) {
+            clearQuestionTimer();
+            S.locked = true;
+            document.querySelectorAll(".opt, .tog, .switch, #sub").forEach(el => {
+                el.disabled = true;
+            });
+            resolve(false, true);
+        }
+    }, 1000);
+}
 
 function playSfx(name, options) {
     if (!window.AudioManager) return null;
@@ -131,7 +177,9 @@ function newGame() {
         correct: 0,
         locked: false,
         solvedInLane: [],
-        attemptedInLane: [firstQ]
+        attemptedInLane: [firstQ],
+        timeLeft: QUESTION_SECONDS,
+        totalSeconds: 0
     };
 }
 
@@ -396,7 +444,7 @@ function hud(redeem) {
         .join("");
     const barrier = `<div class="road-barrier" style="left:${carLeft + 18}%" aria-label="Logic-controlled highway barrier"><span class="barrier-light"></span><span class="barrier-arm"></span><span class="barrier-tag">GATE 0</span></div>`;
     const road = `<div class="road active focused lane-${S.lane + 1}"><span class="road-label">Lane ${S.lane + 1} - ${tiers[S.lane]}</span>${obstacles}${barrier}<div class="car" style="left:${carLeft}%" title="LSU Car - Click to honk" onclick="honkHorn(this)">${LSU_CAR}</div><span class="flag" aria-label="Finish"></span></div>`;
-    return `<div class="panel"><div class="hud"><div>${lane.name}</div><div class="q-progress"><span>Lane ${S.lane + 1}/${LANES.length} · Q ${Math.min(S.laneCleared + 1, QUESTIONS_PER_LANE)}/${QUESTIONS_PER_LANE}</span><span class="q-pips" aria-hidden="true">${pips}</span></div><div class="traffic-status ${S.lives === 1 ? 'danger' : ''}"><span>Lives: ${S.lives}/3</span><div class="traffic-signal"><span class="bulb red ${S.lives === 1 ? 'on' : ''}"></span><span class="bulb yellow ${S.lives === 2 ? 'on' : ''}"></span><span class="bulb green ${S.lives === 3 ? 'on' : ''}"></span></div></div></div><div class="lane-strip">${steps}</div><div class="highway">${road}</div></div>`;
+    return `<div class="panel"><div class="hud"><div>${lane.name}</div><div class="q-progress"><span>Lane ${S.lane + 1}/${LANES.length} · Q ${Math.min(S.laneCleared + 1, QUESTIONS_PER_LANE)}/${QUESTIONS_PER_LANE}</span><span class="q-pips" aria-hidden="true">${pips}</span><span class="timer-pill" id="q-timer">${S.timeLeft ?? QUESTION_SECONDS}s</span></div><div class="traffic-status ${S.lives === 1 ? 'danger' : ''}"><span>Lives: ${S.lives}/3</span><div class="traffic-signal"><span class="bulb red ${S.lives === 1 ? 'on' : ''}"></span><span class="bulb yellow ${S.lives === 2 ? 'on' : ''}"></span><span class="bulb green ${S.lives === 3 ? 'on' : ''}"></span></div></div></div><div class="lane-strip">${steps}</div><div class="highway">${road}</div></div>`;
 }
 
 function showQuestion(redeem = false) {
@@ -404,6 +452,7 @@ function showQuestion(redeem = false) {
     onStartScreen = false;
     detachMenuUnlock();
     clearHonkTimer();
+    clearQuestionTimer();
     S.locked = false;
     const lane = LANES[S.lane];
     const q = redeem ? REDEMPTION : lane.qs[S.qi];
@@ -437,10 +486,12 @@ function showQuestion(redeem = false) {
             window.AudioManager.playMusic("lane" + (S.lane + 1));
         }
     }
+    startQuestionTimer();
     if (typeof window.scrollTo === "function") window.scrollTo(0, 0);
 }
 
-function resolve(ok) {
+function resolve(ok, timedOut = false) {
+        clearQuestionTimer();
     const q = S.cur, fb = document.getElementById("fb");
     if (ok) {
         S.correct++;
@@ -471,7 +522,7 @@ function resolve(ok) {
     S.mistakes++;
     if (S.redeem) {
         playSfx("lifeLost");
-        if (fb) fb.innerHTML = `<div class="fb bad"><b>Redemption failed.</b> ${q.why}</div><div class="center" style="margin-top:12px"><button class="btn" onclick="goGameOver()">Continue</button></div>`;
+         if (fb) fb.innerHTML = `<div class="fb bad"><b>${timedOut ? "Time's up — redemption failed." : "Redemption failed."}</b> ${q.why}</div><div class="center" style="margin-top:12px"><button class="btn" onclick="goGameOver()">Continue</button></div>`;
         return;
     }
     playSfx(q.t === "circuit" || q.t === "adder" ? "collision" : q.t === "fill" ? "boing" : "incorrect");
@@ -487,17 +538,18 @@ function resolve(ok) {
         if (S.usedRedemption) {
             honkTimer = setTimeout(() => playSfx("lifeLost"), 260);
         }
-        if (fb) fb.innerHTML = `<div class="fb bad"><b>Out of lives!</b> ${q.why}</div><div class="center" style="margin-top:12px"><button class="btn" onclick="afterZero()">Continue</button></div>`;
+        if (fb) fb.innerHTML = `<div class="fb bad"><b>${timedOut ? "Time's up — out of lives!" : "Out of lives!"}</b> ${q.why}</div><div class="center" style="margin-top:12px"><button class="btn" onclick="afterZero()">Continue</button></div>`;
     } else {
         if (S.lives === 1) {
             honkTimer = setTimeout(() => playSfx("honk"), 320);
         }
-        if (fb) fb.innerHTML = `<div class="fb bad"><b>Incorrect (-1 life).</b> ${q.why}</div><div class="center" style="margin-top:12px"><button class="btn" onclick="nextQuestion()">Next Question</button></div>`;
+         if (fb) fb.innerHTML = `<div class="fb bad"><b>${timedOut ? "Time's up (-1 life)." : "Incorrect (-1 life)."}</b> ${q.why}</div><div class="center" style="margin-top:12px"><button class="btn" onclick="nextQuestion()">Next Question</button></div>`;
     }
 }
 
 function advance() {
     clearHonkTimer();
+    clearQuestionTimer();
     if (S.redeem) {
         if (window.AudioManager) window.AudioManager.stopAllSFX();
         playSfx("buttonClick");
@@ -531,6 +583,7 @@ function advance() {
 
 function afterZero() {
     clearHonkTimer();
+    clearQuestionTimer();
     playSfx("buttonClick");
     if (S.usedRedemption) { showGameOver(); return; }
     S.usedRedemption = true;
@@ -544,6 +597,7 @@ function showWin() {
     onStartScreen = false;
     detachMenuUnlock();
     clearHonkTimer();
+    clearQuestionTimer();
     S.lane = LANES.length - 1;
     const screen = document.getElementById("screen");
     if (!screen) return;
@@ -552,7 +606,8 @@ function showWin() {
     const stats = [
         { label: "Correct", value: S.correct },
         { label: "Incorrect", value: S.mistakes },
-        { label: "Accuracy", value: acc + "%" }
+        { label: "Accuracy", value: acc + "%" },
+        { label: "Time", value: formatTime(S.totalSeconds || 0) }
     ];
     if (S.usedRedemption) stats.push({ label: "Redemption", value: "Passed" });
     const mastered = ["Logic Gates", "Truth Tables", "XNOR Circuits", "De Morgan & Adders", "Combined Logic"]
@@ -569,13 +624,15 @@ function showGameOver() {
     onStartScreen = false;
     detachMenuUnlock();
     clearHonkTimer();
+    clearQuestionTimer();
     const screen = document.getElementById("screen");
     if (!screen) return;
     const reached = `${Math.min(S.lane + 1, LANES.length)}/${LANES.length}`;
     const stats = [
         { label: "Correct", value: S.correct },
         { label: "Incorrect", value: S.mistakes },
-        { label: "Lane Reached", value: reached }
+        { label: "Lane Reached", value: reached },
+        { label: "Time", value: formatTime(S.totalSeconds || 0) }
     ];
     screen.innerHTML = `<div class="panel gameover center"><div class="gameover-tag">OUT OF LIVES</div><h2>Game Over</h2><p>You ran out of lives on <b>${LANES[Math.min(S.lane, LANES.length - 1)].name}</b>.</p>${statCards(stats)}<button class="btn" onclick="showStart()">Play Again</button></div>`;
     if (window.AudioManager) {
@@ -586,6 +643,7 @@ function showGameOver() {
 
 function showStart() {
     clearHonkTimer();
+    clearQuestionTimer();
     if (window.AudioManager) window.AudioManager.stopAllSFX();
     playSfx("buttonClick");
     newGame();
