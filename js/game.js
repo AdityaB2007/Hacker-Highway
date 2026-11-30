@@ -450,6 +450,43 @@ function hud(redeem) {
     return `<div class="panel"><div class="hud"><div>${lane.name}</div><div class="q-progress"><span>Lane ${S.lane + 1}/${LANES.length} · Q ${Math.min(S.laneCleared + 1, QUESTIONS_PER_LANE)}/${QUESTIONS_PER_LANE}</span><span class="q-pips" aria-hidden="true">${pips}</span>${streakBadge}<span class="timer-pill" id="q-timer">${S.timeLeft ?? QUESTION_SECONDS}s</span></div><div class="traffic-status ${S.lives === 1 ? 'danger' : ''}"><span>Lives: ${S.lives}/3</span><div class="traffic-signal"><span class="bulb red ${S.lives === 1 ? 'on' : ''}"></span><span class="bulb yellow ${S.lives === 2 ? 'on' : ''}"></span><span class="bulb green ${S.lives === 3 ? 'on' : ''}"></span></div></div></div><div class="lane-strip">${steps}</div><div class="highway">${road}</div></div>`;
 }
 
+function getQuestionHint(q) {
+    if (!q) return "";
+    if (q.t === "circuit") {
+        const gateHints = {
+            AND: "An AND gate outputs 1 only when both inputs are 1.",
+            OR: "An OR gate outputs 1 whenever at least one input is 1.",
+            NOT: "A NOT gate inverts its input: 1 becomes 0 and 0 becomes 1.",
+            XNOR: "An XNOR gate outputs 1 when both inputs are equal.",
+            NAND: "A NAND gate is inverted AND: it outputs 0 only when both inputs are 1.",
+            NOR: "A NOR gate is inverted OR: it outputs 1 only when both inputs are 0."
+        };
+        return gateHints[q.gate] || "Toggle the switches and check how the gate evaluates them.";
+    }
+    if (q.t === "adder") {
+        if (q.kind === "half") return "Half-Adder: Sum = A XOR B, and Carry-out = A AND B.";
+        if (q.kind === "full") return "Full-Adder: Sum is 1 when an odd number of inputs are 1; Carry-out is 1 when at least two inputs are 1.";
+        return "Add from right (Bit 0) to left (Bit 1), passing the carry from the half-adder into the full-adder.";
+    }
+    if (q.t === "fill") {
+        return "Check each blank row or bit column individually before submitting.";
+    }
+    if (S.redeem) {
+        return "Convert each binary 1-bit using powers of two (64, 32, 16, 8, 4, 2, 1), then sum A and B.";
+    }
+    return "Evaluate parentheses and inversions (') first, then AND before OR.";
+}
+ 
+function toggleHint() {
+    const box = document.getElementById("hint-box");
+    const btn = document.getElementById("hint-btn");
+    if (!box || !btn) return;
+    playSfx("buttonClick");
+    const open = box.hidden;
+    box.hidden = !open;
+    btn.textContent = open ? "Hide Hint" : "Show Hint";
+}
+ 
 function showQuestion(redeem = false) {
     if (!S) newGame();
     onStartScreen = false;
@@ -461,6 +498,7 @@ function showQuestion(redeem = false) {
     const q = redeem ? REDEMPTION : lane.qs[S.qi];
     S.cur = q; S.redeem = redeem;
     let body = `<div class="diff">${redeem ? "REDEMPTION" : lane.sub}</div><div class="q">${q.q}</div>`;
+    body += `<div class="hint-row"><button type="button" class="hint-btn" id="hint-btn" onclick="toggleHint()">Show Hint</button><div class="hint-box" id="hint-box" hidden>${getQuestionHint(q)}</div></div>`;
     if (q.table) {
         body += `<div class="tt-wrap"><table class="tt"><tr>${q.table.h.map(h => `<th>${h}</th>`).join("")}</tr>` +
             q.table.r.map((row, ri) => `<tr>${row.map((c, ci) => c === "?" ? `<td><button class="tog" data-r="${ri}" data-c="${ci}" onclick="cycle(this)">?</button></td>` : `<td>${c}</td>`).join("")}</tr>`).join("") + `</table></div>`;
@@ -688,6 +726,7 @@ window.honkHorn = honkHorn;
 window.roarTiger = roarTiger;
 window.toggleAdderBit = toggleAdderBit;
 window.submitAdder = submitAdder;
+window.toggleHint = toggleHint:
 newGame();
 syncMuteButton();
 attachMenuUnlock();
